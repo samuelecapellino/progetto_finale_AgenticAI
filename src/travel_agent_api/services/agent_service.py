@@ -82,7 +82,6 @@ class Agent:
             chain_travel_plan,
         ]
         self.agent_executor = create_react_agent(self.model, self.tools)
-        pass
 
     def run(self, messages: list):
         SYSTEM_PROMPT = f"""
@@ -97,8 +96,8 @@ Esempio Output Hotel:
 Esempio di Output Viaggio:
 {TRAVEL_PLAN_OUTPUT}
 """
-        convesation_history = [
+        conversation_history = [
             {"role": "system", "content": SYSTEM_PROMPT}
         ] + messages
-        response = self.agent_executor.invoke({"messages": convesation_history})
+        response = self.agent_executor.invoke({"messages": conversation_history})
         return response["messages"][1:]

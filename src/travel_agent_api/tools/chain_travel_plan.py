@@ -6,34 +6,6 @@ from langchain_openai import ChatOpenAI
 from pydantic import BaseModel, Field
 
 
-class TravelPlanInput(BaseModel):
-    start_date: str = Field(
-        description="The start date of the trip (YYYY-MM-DD) e.g. 2024-12-13."
-    )
-    end_date: str = Field(
-        description="The end date of the trip (YYYY-MM-DD) e.g. 2024-12-19."
-    )
-    destination: str = Field(description="The destination of the trip.")
-    adults: Optional[int] = Field(1, description="The number of adults. Defaults to 1.")
-    children: Optional[int] = Field(
-        0, description="The number of children. Defaults to 0."
-    )
-    travel_style: str = Field(
-        description="The style of travel. e.g. adventure, relax, culture, backpacking, luxury, family-friendly."
-    )
-    budget: Optional[int] = Field(description="The total budget for the trip.")
-    activities: str = Field(
-        description="The preferred activities. e.g. culture, nature, food, shopping."
-    )
-    food_restriction: str = Field(
-        description="Any food restrictions. e.g. vegetarian, gluten-free."
-    )
-
-
-class TravelPlanInputSchema(BaseModel):
-    pass
-
-
 class TravelDayOutput(BaseModel):
     morning: str = Field(description="The activities for the morning.")
     afternoon: str = Field(description="The activities for the afternoon.")
@@ -44,8 +16,18 @@ class TravelPlanOutput(BaseModel):
     travel_plan: list[TravelDayOutput]
 
 
-@tool(args_schema=TravelPlanInput) # Modificato: deve essere TravelPlanInput, non TravelPlanInputSchema vuoto
-def chain_travel_plan(params: TravelPlanInput) -> TravelPlanOutput:
+@tool
+def chain_travel_plan(
+    start_date: str,
+    end_date: str,
+    destination: str,
+    travel_style: str,
+    activities: str,
+    food_restriction: str,
+    adults: Optional[int] = 1,
+    children: Optional[int] = 0,
+    budget: Optional[int] = None,
+) -> TravelPlanOutput:
     """
     Generates a comprehensive travel plan for users. 
     This tool takes trip details like destination, dates, budget, and travel style 
@@ -54,9 +36,7 @@ def chain_travel_plan(params: TravelPlanInput) -> TravelPlanOutput:
     """
     model = ChatOpenAI(model_name="gpt-4o")
     
-    
     output_parser = PydanticOutputParser(pydantic_object=TravelPlanOutput)
-    
     
     system_prompt = """
     You are a travel expert. Create a travel plan based on the user's requirements.
@@ -72,21 +52,19 @@ def chain_travel_plan(params: TravelPlanInput) -> TravelPlanOutput:
     
     prompt = ChatPromptTemplate.from_template(system_prompt)
     
-    
     chain = prompt | model | output_parser
-    
     
     result = chain.invoke({
         "format_instructions": output_parser.get_format_instructions(),
-        "start_date": params.start_date,
-        "end_date": params.end_date,
-        "destination": params.destination,
-        "adults": params.adults,
-        "children": params.children,
-        "travel_style": params.travel_style,
-        "budget": params.budget,
-        "activities": params.activities,
-        "food_restriction": params.food_restriction
+        "start_date": start_date,
+        "end_date": end_date,
+        "destination": destination,
+        "adults": adults,
+        "children": children,
+        "travel_style": travel_style,
+        "budget": budget,
+        "activities": activities,
+        "food_restriction": food_restriction
     })
     
     return result
